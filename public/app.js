@@ -37,8 +37,8 @@ function setAppHeight() {
   updateKeyboard();
 }
 
-// While the on-screen keyboard is up, the tab bar steps aside and toasts move to the top,
-// so the list being typed into keeps the room (the bar would otherwise ride on the keyboard).
+// While the on-screen keyboard is up, the tab bar steps aside so the list being typed into
+// keeps the room (the bar would otherwise ride on the keyboard).
 const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea';
 const coarse = matchMedia('(pointer: coarse)');
 function keyboardOpen() {
@@ -378,14 +378,22 @@ function render() {
 }
 
 /* ---------- toast with undo ---------- */
+// The toast never floats over the screen: it takes its own row in the layout (above the tab bar,
+// or at the foot of an open sheet), so the content around it moves aside instead of being covered.
 let toastTimer = null, undoFn = null;
+function placeToast() {
+  const el = $('#toast'), sheetOn = $('#sheet').classList.contains('on');
+  const home = sheetOn ? $('#sheet') : $('#main');
+  const before = sheetOn ? null : $('#main > .nav');
+  if (el.parentElement !== home || el.nextElementSibling !== before) home.insertBefore(el, before);
+}
 function toast(msg, undo) {
   $('#toast-msg').textContent = msg; undoFn = undo || null; $('#toast-undo').hidden = !undo;
-  // Shorter while typing: it sits at the top then, over whatever is scrolled there.
-  const ms = $('#app').classList.contains('kb') ? 2500 : 5000;
-  $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), ms);
+  placeToast(); $('#toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 5000);
 }
-$('#toast-undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('#toast').classList.remove('on'); if (f) f(); });
+function hideToast() { clearTimeout(toastTimer); undoFn = null; $('#toast').hidden = true; }
+$('#toast-undo').addEventListener('click', () => { const f = undoFn; hideToast(); if (f) f(); });
 
 /* ---------- sheets ---------- */
 let lastFocus = null, sheetKind = null;
@@ -398,6 +406,7 @@ function openSheet(title, html, kindName) {
 function closeSheet() {
   if (!$('#sheet').classList.contains('on')) return;
   $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); sheetKind = null;
+  if (!$('#toast').hidden) placeToast();
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 $('#sh-close').addEventListener('click', closeSheet);
@@ -422,11 +431,15 @@ function openDay(k) {
   openSheet(`${cap(DOWL[dowIdx(d)])}, ${d.getDate()} de ${MON[d.getMonth()]}`, dayBody(k), `day:${k}`);
 }
 function refreshDay(k) { if (sheetKind === `day:${k}`) $('#sh-body').innerHTML = dayBody(k); render(); }
-function changeDay(k, next, msg) {
+// Undo is offered only when the change drops something a tap back would not bring back
+// (custom hours, the office and transport marks, the whole day). Picks and toggles just
+// update in place: tapping again is the undo, and no message gets in the way.
+function changeDay(k, next, undoMsg) {
   const before = days[k] ? { ...days[k] } : undefined;
   if (next) days[k] = next; else delete days[k];
   saveDay(k); refreshDay(k);
-  toast(msg, () => { if (before) days[k] = before; else delete days[k]; saveDay(k); refreshDay(k); });
+  if (undoMsg) toast(undoMsg, () => { if (before) days[k] = before; else delete days[k]; saveDay(k); refreshDay(k); });
+  else hideToast();
 }
 
 /* paste the roster */
@@ -532,17 +545,18 @@ $('#app').addEventListener('click', async (e) => {
     const k = t.dataset.key, cur = days[k]; if (cur && cur.t === t.dataset.set) return;
     const next = { ...(cur || {}), t: t.dataset.set }; delete next.s; delete next.e;
     if (!WORK(next.t)) { delete next.loc; delete next.via; }
-    changeDay(k, next, `Cambiado a ${TYPES[t.dataset.set].name}`); return;
+    const loses = cur && ((cur.s && !next.s) || (cur.loc && !next.loc));
+    changeDay(k, next, loses ? `Cambiado a ${TYPES[t.dataset.set].name}` : null); return;
   }
   if (t.dataset.clear) { changeDay(t.dataset.clear, null, 'Turno quitado'); return; }
   if (t.dataset.loc) {
     const k = t.dataset.key, next = { ...days[k] };
     if (t.dataset.loc === 'office') { if (next.loc === 'office') return; next.loc = 'office'; } else { if (next.loc !== 'office') return; delete next.loc; delete next.via; }
-    changeDay(k, next, t.dataset.loc === 'office' ? 'Día en la oficina' : 'Día en casa'); return;
+    changeDay(k, next, null); return;
   }
   if (t.dataset.via) {
     const k = t.dataset.key; if (days[k]?.via === t.dataset.via) return;
-    changeDay(k, { ...days[k], via: t.dataset.via }, `Vas en ${VIA[t.dataset.via].name.toLowerCase()}`); return;
+    changeDay(k, { ...days[k], via: t.dataset.via }, null); return;
   }
   if (t.dataset.import) {
     if (t.dataset.import === 'next') openImport();
@@ -617,7 +631,6 @@ $('#app').addEventListener('submit', (e) => {
   const item = { id: uid(), name: v, done: false, creado: Date.now() };
   pack.push(item); savePack(item); render();
   keepTyping(item.id);
-  toast(`${v} añadido`, () => { pack.splice(pack.indexOf(item), 1); deletePack(item); render(); });
 });
 /**
  * After adding an item: the field keeps the focus (and the keyboard stays up), the field sits
@@ -639,7 +652,7 @@ function keepTyping(newId) {
   });
 }
 $('#app').addEventListener('focusin', (e) => {
-  // The search field stays in view above the keyboard (and below a top toast).
+  // The search field stays in view above the keyboard.
   if (e.target.id === 'newitem') setTimeout(() => e.target.scrollIntoView({ block: 'nearest' }), 300);
 });
 $('#app').addEventListener('input', (e) => {
@@ -653,7 +666,6 @@ $('#app').addEventListener('change', (e) => {
   const k = el.dataset.k, f = el.dataset.f, before = TYPES[k][f];
   if (before === el.value) return;
   TYPES[k][f] = el.value; saveTipo(k);
-  toast(`${TYPES[k].name}: ${TYPES[k].s}–${TYPES[k].e}`, () => { TYPES[k][f] = before; saveTipo(k); render(); });
 });
 
 /* Swipe is an extra; the arrows are always there. */

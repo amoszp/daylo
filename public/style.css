@@ -231,7 +231,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .sheet.on { transform: none; visibility: visible; }
 .sh-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2) var(--s5); }
 .sh-head h3 { flex: 1; margin: 0; font-size: var(--t-l); letter-spacing: -.01em; }
-.sh-body { padding: 0 var(--s5) calc(env(safe-area-inset-bottom, 0px) + var(--s5)); overflow-y: auto; }
+.sh-body { padding: 0 var(--s5) calc(env(safe-area-inset-bottom, 0px) + var(--s5)); overflow-y: auto; min-height: 0; }
 .sh-sec { margin-top: var(--s5); }
 .sh-sec:first-child { margin-top: 0; }
 .sh-sec h4 { margin: 0 0 var(--s2); font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
@@ -262,15 +262,14 @@ textarea { width: 100%; height: 220px; resize: none; border: 0; border-radius: v
 .stepper output { min-width: 40px; text-align: center; font-weight: 700; font-size: var(--t-l); }
 
 /* Toast */
-.toast { position: absolute; left: var(--s4); right: var(--s4); bottom: calc(78px + var(--s4)); z-index: 30; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s2) 0 var(--s4); min-height: 52px; border-radius: var(--r-m); background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: var(--t-s); transform: translateY(20px); opacity: 0; pointer-events: none; transition: all 200ms; }
-.toast.on { transform: none; opacity: 1; pointer-events: auto; }
+/* In the flow, never over content: a row above the tab bar, or the foot of an open sheet. */
+.toast { flex: none; margin: var(--s2) var(--s4); display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s2) 0 var(--s4); min-height: 52px; border-radius: var(--r-m); background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: var(--t-s); animation: toast-in 200ms ease-out; }
+.sheet > .toast { margin-top: 0; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--s4)); }
+@keyframes toast-in { from { opacity: 0; } }
 .toast span { flex: 1; }
 .toast button { height: var(--tap); padding: 0 var(--s3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-s); }
 .toast button svg { width: 18px; height: 18px; }
-/* Keyboard up: the tab bar steps aside, toasts move to the top and stay compact,
-   and scrolling keeps the field clear of a top toast. */
+/* Keyboard up: the tab bar steps aside; the toast row stays compact just above the keyboard. */
 .app.kb .nav { display: none; }
-.app.kb .toast { top: calc(env(safe-area-inset-top, 0px) + var(--s2)); bottom: auto; min-height: var(--tap); transform: translateY(-20px); }
-.app.kb .toast.on { transform: none; }
-.app.kb .scroll { scroll-padding-top: calc(var(--tap) + var(--s4)); }
+.app.kb .toast { min-height: var(--tap); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
