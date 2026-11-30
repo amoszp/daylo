@@ -113,6 +113,21 @@ test('each user only sees their own days, list and settings', async () => {
   assert.equal((await call('GET', '/api/data', { cookie: a })).data.items.pack.length, 0);
 });
 
+test('office details are private to each user and not in the calendar feed', async () => {
+  const a = await signupAs('elena');
+  const b = await signupAs('fede');
+  assert.equal((await call('PUT', '/api/items/ofi/o1', { cookie: a, body: { name: 'Código de la alarma', value: '0000', hide: true, creado: 1 } })).status, 200);
+  const mine = (await call('GET', '/api/data', { cookie: a })).data.items;
+  assert.equal(mine.ofi.length, 1);
+  assert.equal(mine.ofi[0].hide, true);
+  assert.equal((await call('GET', '/api/data', { cookie: b })).data.items.ofi.length, 0);
+  const on = await call('POST', '/api/ical', { cookie: a, body: { on: true } });
+  const feed = await call('GET', new URL(on.data.url).pathname);
+  assert.ok(!String(feed.text ?? feed.data ?? '').includes('alarma'));
+  assert.equal((await call('DELETE', '/api/items/ofi/o1', { cookie: a })).status, 204);
+  assert.equal((await call('GET', '/api/data', { cookie: a })).data.items.ofi.length, 0);
+});
+
 test('a batch is all or nothing', async () => {
   const c = await signupAs('carla');
   const ops = Array.from({ length: 31 }, (_, i) => ({ op: 'put', kind: 'dia', id: `2026-12-${String(i + 1).padStart(2, '0')}`, data: { t: 'off' } }));

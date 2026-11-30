@@ -81,9 +81,10 @@ const STARTER_PACK = ['Portátil y cargador', 'Ratón', 'Auriculares', 'Comida',
 /* ---------- state ---------- */
 let days = {};       // 'YYYY-MM-DD' -> { t, s?, e?, loc?, via? }
 let pack = [];       // { id, name, done, creado }
+let ofi = [];        // office details: { id, name, value, hide, creado }
 let me = null;
 let ical = { on: false };
-const ui = { tab: store.get('daylo-tab', 'week'), week: monday(today()), month: monthStart(today()), mode: store.get('daylo-mode', 'system'), packEdit: false, credits: false };
+const ui = { tab: store.get('daylo-tab', 'week'), week: monday(today()), month: monthStart(today()), mode: store.get('daylo-mode', 'system'), packEdit: false, credits: false, shown: new Set() };
 if (!['week', 'month', 'office', 'settings'].includes(ui.tab)) ui.tab = 'week';
 
 const kind = (it) => (it ? (it.t === 'other' ? 'mid' : it.t) : null);
@@ -155,6 +156,8 @@ function saveDays(keys) {
 }
 const savePack = (p) => enqueue({ method: 'PUT', path: `/api/items/pack/${p.id}`, body: strip(p) });
 const deletePack = (p) => enqueue({ method: 'DELETE', path: `/api/items/pack/${p.id}` });
+const saveOfi = (o) => enqueue({ method: 'PUT', path: `/api/items/ofi/${o.id}`, body: strip(o) });
+const deleteOfi = (o) => enqueue({ method: 'DELETE', path: `/api/items/ofi/${o.id}` });
 const saveTipo = (k) => enqueue({ method: 'PUT', path: `/api/items/tipo/${k}`, body: { s: TYPES[k].s, e: TYPES[k].e } });
 const saveSetting = (id, data) => enqueue({ method: 'PUT', path: `/api/items/ajuste/${id}`, body: data });
 
@@ -165,6 +168,7 @@ async function loadData() {
   for (const k of Object.keys(DEFAULTS)) Object.assign(TYPES[k], DEFAULTS[k]);
   for (const t of items.tipo || []) if (TYPES[t.id] && DEFAULTS[t.id] && /^\d{2}:\d{2}$/.test(t.s) && /^\d{2}:\d{2}$/.test(t.e)) Object.assign(TYPES[t.id], { s: t.s, e: t.e });
   pack = (items.pack || []).filter((p) => typeof p.name === 'string').sort((a, b) => (a.creado || 0) - (b.creado || 0));
+  ofi = (items.ofi || []).filter((o) => typeof o.name === 'string' && typeof o.value === 'string').sort((a, b) => (a.creado || 0) - (b.creado || 0));
   const tema = (items.ajuste || []).find((a) => a.id === 'tema');
   if (tema && ['system', 'light', 'dark'].includes(tema.mode)) { ui.mode = tema.mode; store.set('daylo-mode', ui.mode); applyTheme(); }
   // First visit: the packing list starts with the usual things, once.
@@ -323,7 +327,37 @@ function renderOffice() {
     </div>
     ${pack.length ? `<div class="progress"><b>${done} de ${pack.length}</b> en la mochila</div>
     <div class="stack"><button class="btn secondary full press" id="pack-reset"${done ? '' : ' disabled'}>Desmarcar todo</button></div>` : ''}`;
+  h += `<div class="pack-head"><h4>Datos de la oficina</h4></div><div class="list">${ofi.map((o) => {
+    const vis = !o.hide || ui.shown.has(o.id);
+    return `<div class="row ofi"><button class="ofi-open press" data-ofi="${o.id}"><span class="grow"><b>${esc(o.name)}</b><span class="sub val${vis ? '' : ' masked'}">${vis ? esc(o.value) : 'Oculto'}</span></span></button>${
+      o.hide ? `<button class="iconbtn press" data-reveal="${o.id}" aria-pressed="${vis}" aria-label="${vis ? 'Ocultar' : 'Mostrar'} ${esc(o.name)}">${ico(vis ? 'eye-slash' : 'eye')}</button>` : ''}</div>`;
+  }).join('')}<button class="row press add" id="ofi-add">${ico('plus')}<b>Añadir dato</b></button></div>`;
   $('#view').innerHTML = h;
+}
+
+/* office details: a name, a value, optionally hidden until the eye is tapped */
+const OFI_SUGGEST = [['Llave de acceso', false], ['Código de la alarma', true], ['Wifi', true], ['Teléfono de seguridad', false]];
+let ofiDraft = null;
+function openOfi(id) {
+  const o = id ? ofi.find((x) => x.id === id) : null;
+  ofiDraft = { id: o?.id || null, hide: o ? !!o.hide : false };
+  const sug = o ? [] : OFI_SUGGEST.filter(([n]) => !ofi.some((x) => norm(x.name) === norm(n)));
+  openSheet(o ? o.name : 'Nuevo dato', `<form class="ofi-form" id="ofi-form" novalidate>
+    ${sug.length ? `<div class="months" role="group" aria-label="Sugerencias">${sug.map(([n, hide]) => `<button type="button" class="press" data-sug="${esc(n)}" data-hide="${hide}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <label class="field"><span>Nombre</span><input class="input" id="ofi-name" maxlength="60" autocomplete="off" value="${esc(o?.name || '')}"></label>
+    <label class="field"><span>Dato</span><input class="input" id="ofi-value" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(o?.value || '')}"></label>
+    <div class="row flat"><span class="grow"><b>Ocultar en la lista</b><span class="sub">Se ve al tocar el ojo</span></span><button type="button" class="switch press" role="switch" id="ofi-hide" aria-checked="${ofiDraft.hide}" aria-label="Ocultar en la lista"></button></div>
+    <div class="stack first"><button class="btn primary full press" type="submit" id="ofi-save"${o ? '' : ' disabled'}>${o ? 'Guardar cambios' : 'Añadir dato'}</button>
+    ${o ? '<button type="button" class="btn secondary full press danger-text" id="ofi-del">Eliminar dato</button>' : ''}</div></form>`, 'ofi');
+}
+const ofiValid = () => { const b = $('#ofi-save'); if (b) b.disabled = !($('#ofi-name').value.trim() && $('#ofi-value').value.trim()); };
+function saveOfiForm() {
+  const name = $('#ofi-name').value.trim().slice(0, 60), value = $('#ofi-value').value.trim().slice(0, 200);
+  if (!name || !value) return;
+  let o = ofiDraft.id && ofi.find((x) => x.id === ofiDraft.id);
+  if (o) Object.assign(o, { name, value, hide: ofiDraft.hide });
+  else { o = { id: uid(), name, value, hide: ofiDraft.hide, creado: Date.now() }; ofi.push(o); }
+  saveOfi(o); closeSheet(); render();
 }
 function filterPack() {
   const input = $('#newitem'); if (!input) return;
@@ -537,7 +571,7 @@ $('#app').addEventListener('click', async (e) => {
   if (chk && !e.target.closest('button')) { togglePack(chk.dataset.pack); return; }
   const t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.closest('#f-login')) return;
-  if (t.dataset.tab) { ui.tab = t.dataset.tab; ui.packEdit = false; store.set('daylo-tab', ui.tab); render(); $('#view').scrollTop = 0; return; }
+  if (t.dataset.tab) { ui.tab = t.dataset.tab; ui.packEdit = false; ui.shown.clear(); store.set('daylo-tab', ui.tab); render(); $('#view').scrollTop = 0; return; }
   if (t.id === 'prev' || t.id === 'next') { step(t.id === 'next' ? 1 : -1); return; }
   if (t.id === 'today') { ui.week = monday(today()); ui.month = monthStart(today()); render(); return; }
   if (t.dataset.day) { openDay(t.dataset.day); return; }
@@ -599,6 +633,22 @@ $('#app').addEventListener('click', async (e) => {
     return;
   }
   if (t.id === 'pack-edit') { ui.packEdit = !ui.packEdit; render(); return; }
+  if (t.dataset.reveal) { const id = t.dataset.reveal; if (ui.shown.has(id)) ui.shown.delete(id); else ui.shown.add(id); render(); return; }
+  if (t.id === 'ofi-add') { openOfi(null); return; }
+  if (t.dataset.ofi) { openOfi(t.dataset.ofi); return; }
+  if (t.dataset.sug) {
+    $('#ofi-name').value = t.dataset.sug; ofiDraft.hide = t.dataset.hide === 'true';
+    $('#ofi-hide').setAttribute('aria-checked', ofiDraft.hide);
+    ofiValid(); $('#ofi-value').focus(); return;
+  }
+  if (t.id === 'ofi-hide') { ofiDraft.hide = !ofiDraft.hide; t.setAttribute('aria-checked', ofiDraft.hide); return; }
+  if (t.id === 'ofi-del') {
+    const i = ofi.findIndex((x) => x.id === ofiDraft.id), item = ofi[i];
+    if (i < 0) return;
+    ofi.splice(i, 1); deleteOfi(item); closeSheet(); render();
+    toast(`${item.name} eliminado`, () => { ofi.splice(i, 0, item); saveOfi(item); render(); });
+    return;
+  }
   if (t.dataset.del) {
     const i = pack.findIndex((p) => p.id === t.dataset.del), item = pack[i];
     pack.splice(i, 1); deletePack(item); render();
@@ -624,6 +674,7 @@ $('#app').addEventListener('keydown', (e) => {
   if (c && e.target === c && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); togglePack(c.dataset.pack); }
 });
 $('#app').addEventListener('submit', (e) => {
+  if (e.target.id === 'ofi-form') { e.preventDefault(); saveOfiForm(); return; }
   if (e.target.id !== 'addform') return;
   e.preventDefault();
   const v = $('#newitem').value.trim().slice(0, 80);
@@ -657,6 +708,7 @@ $('#app').addEventListener('focusin', (e) => {
 });
 $('#app').addEventListener('input', (e) => {
   if (e.target.id === 'newitem') { filterPack(); return; }
+  if (e.target.id === 'ofi-name' || e.target.id === 'ofi-value') { ofiValid(); return; }
   if (e.target.id === 'roster') { imp.text = e.target.value; const b = $('#read'); if (b) b.disabled = !imp.text.trim(); }
 });
 $('#app').addEventListener('change', (e) => {
@@ -681,7 +733,9 @@ $('#view').addEventListener('touchend', (e) => {
 // A day can change while the app sits open (midnight): refresh "today" when it comes back.
 let shownDay = key(today());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !me) return;
+  // Shown office details hide again when the app goes to the background.
+  if (document.visibilityState === 'hidden') { if (ui.shown.size) { ui.shown.clear(); if (ui.tab === 'office' && me) render(); } return; }
+  if (!me) return;
   if (key(today()) !== shownDay) { shownDay = key(today()); ui.week = monday(today()); ui.month = monthStart(today()); }
   loadData().then(render).catch(() => {});
 });

@@ -187,6 +187,17 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .addrow input { flex: 1; min-width: 0; height: var(--tap); border: 0; border-radius: var(--r-s); background: var(--sunk); color: var(--ink); padding: 0 var(--s3); font-size: 16px; }
 .addrow .btn { height: var(--tap); }
 .progress { font-size: var(--t-s); color: var(--ink-2); margin: var(--s3) var(--s1) 0; }
+/* Office details: tap the row to edit; hidden values show with the eye. */
+.row.ofi { padding: 0 var(--s2) 0 0; gap: 0; }
+.ofi-open { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 56px; padding: var(--s2) var(--s4); text-align: left; }
+.ofi .val { color: var(--ink); font-weight: 600; font-size: var(--t-m); overflow-wrap: anywhere; }
+.ofi .val.masked { color: var(--ink-3); font-weight: 500; font-size: var(--t-s); }
+.row.add { font-weight: 600; }
+.row.add svg { color: var(--accent); }
+.ofi-form { display: grid; gap: var(--s3); }
+.ofi-form .months { margin-bottom: 0; }
+.row.flat { padding: 0; }
+.btn.danger-text { color: var(--danger); }
 .progress b { color: var(--ink); }
 
 /* Settings */

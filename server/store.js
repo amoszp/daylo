@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
-export const KINDS = ['dia', 'tipo', 'pack', 'ajuste'];
+export const KINDS = ['dia', 'tipo', 'pack', 'ajuste', 'ofi'];
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const FEED_RE = /^[a-f0-9]{32}$/;
 export const MAX_BATCH = 500;

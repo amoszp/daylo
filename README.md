@@ -4,7 +4,7 @@ A shift calendar for rotating work schedules, installable on the phone as a web 
 
 - **Semana:** the seven days of the week, each with its shift, times, and whether it's an office day (and by car or bus). The next day off is shown under the week.
 - **Mes:** the month as a grid, each day filled with its shift's colour, plus a count of each shift type and of office days.
-- **Oficina:** the next office day and a packing list (search or add in one field, tick items off, untick all for the next day).
+- **Oficina:** the next office day, a packing list (search or add in one field, tick items off, untick all for the next day) and office details (a name and a value each, such as an access key or an alarm code; a value can stay hidden until the eye is tapped, and hides again when you leave the tab or the app).
 - **Ajustes:** the times of each shift type, paste the monthly roster, calendar subscription, light/dark/system appearance, account, credits, and deleting a month.
 
 Shift types: Temprano, Intermedio, Tarde, Formación, Libre and Festivo. Times are editable.
