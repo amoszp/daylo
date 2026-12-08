@@ -3,14 +3,14 @@
 # Usage: docker compose pull && docker compose up -d
 services:
   daylo:
-    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-amoszp}/daylo:${DAYLO_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env}/daylo:${DAYLO_TAG:-latest}
     container_name: daylo
     restart: unless-stopped
     # Host networking: the accounts service listens on the host's loopback only.
     network_mode: host
     environment:
-      - PORT=${DAYLO_PORT:-1115}
-      - ACCOUNTS_URL=${ACCOUNTS_URL:-http://127.0.0.1:4600}
+      - PORT=${DAYLO_PORT:?set DAYLO_PORT in .env}
+      - ACCOUNTS_URL=${ACCOUNTS_URL:?set ACCOUNTS_URL in .env}
       - ACCOUNTS_SERVICE_TOKEN=${ACCOUNTS_SERVICE_TOKEN:?set ACCOUNTS_SERVICE_TOKEN in .env}
       - COOKIE_SECURE=${COOKIE_SECURE:-true}
     volumes:

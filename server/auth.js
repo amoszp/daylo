@@ -1,7 +1,7 @@
 // Sign-in through the shared accounts service (users, sessions, sign-up).
 // The app keeps its own login screen; every API call needs a session cookie.
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL || 'http://127.0.0.1:4600';
+const ACCOUNTS_URL = process.env.ACCOUNTS_URL || ''; // required: where the accounts service listens
 const SERVICE_TOKEN = process.env.ACCOUNTS_SERVICE_TOKEN || '';
 const APP_NAME = 'daylo';
 

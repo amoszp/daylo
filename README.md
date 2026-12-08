@@ -39,18 +39,18 @@ Turning on "Ver turnos en Calendario" creates a private link (`/cal/<token>.ics`
 
 ```sh
 npm test                      # server, roster and calendar tests
-ACCOUNTS_URL=http://127.0.0.1:4600 ACCOUNTS_SERVICE_TOKEN=... COOKIE_SECURE=false npm start
+ACCOUNTS_URL=http://127.0.0.1:<accounts-port> ACCOUNTS_SERVICE_TOKEN=... COOKIE_SECURE=false npm start
 ```
 
-With Docker: every push to `main` runs the tests and publishes the image to `ghcr.io/<owner>/daylo` (`.github/workflows/deploy.yml`). On the server, put `ACCOUNTS_SERVICE_TOKEN=...` in a `.env` next to `docker-compose.yml`, create `./data` owned by uid 1000, then run `docker compose pull && docker compose up -d`. To build locally instead: `docker build -t daylo .`.
+With Docker: every push to `main` runs the tests and publishes the image to `ghcr.io/<owner>/daylo` (`.github/workflows/deploy.yml`). On the server, put `GHCR_OWNER`, `DAYLO_PORT`, `ACCOUNTS_URL` and `ACCOUNTS_SERVICE_TOKEN` in a `.env` next to `docker-compose.yml`, create `./data` owned by uid 1000, then run `docker compose pull && docker compose up -d`. To build locally instead: `docker build -t daylo .`.
 
 `public/index.html` is generated from `tools/index.src.html` plus the inline icon sprite; edit the source and regenerate rather than editing the page by hand.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PORT` | `1115` | HTTP port |
+| `PORT` | `3000` | HTTP port |
 | `DATA_DIR` | `./data` | Database |
-| `ACCOUNTS_URL` | `http://127.0.0.1:4600` | Accounts service |
+| `ACCOUNTS_URL` | (required) | Where the accounts service listens |
 | `ACCOUNTS_SERVICE_TOKEN` | (required) | Shared token for the accounts service |
 | `COOKIE_SECURE` | `true` | Set `false` only for plain-HTTP local testing |
 
