@@ -174,9 +174,17 @@ test('roster: the real December 2026 roster reads as 31 days', () => {
     'mid mid mid mid hol off off late late late late').split(' '));
 });
 
+test('roster: a locale-prefixed holiday and ON CALL days still read as 31 days', () => {
+  const text = fs.readFileSync(path.join(FIX, 'january-2027.txt'), 'utf8');
+  const days = parseRoster(text, DEFAULT_TIMES).map((d) => d.t);
+  assert.equal(days.length, 31);
+  assert.deepEqual(days, ('hol late late late late mid off off early early early early early early off off off ' +
+    'early early early early early oncall oncall mid mid mid mid mid off off').split(' '));
+});
+
 test('roster: other times, headings, brackets and Spanish words', () => {
-  const r = parseRoster('1st Nov:\nSupport 10:00-19:00 (18:00-03:00)\nLibre\nFestivo\nFormación\n9:00-18:00\nSupport\n8:00-17:00\n23:00-08:00', DEFAULT_TIMES);
-  assert.deepEqual(r, [{ t: 'other', s: '10:00', e: '19:00' }, { t: 'off' }, { t: 'hol' }, { t: 'train' }, { t: 'early' }]);
+  const r = parseRoster('1st Nov:\nSupport 10:00-19:00 (18:00-03:00)\nLibre\nFestivo\nGuardia\nFormación\n9:00-18:00\nSupport\n8:00-17:00\n23:00-08:00', DEFAULT_TIMES);
+  assert.deepEqual(r, [{ t: 'other', s: '10:00', e: '19:00' }, { t: 'off' }, { t: 'hol' }, { t: 'oncall' }, { t: 'train' }, { t: 'early' }]);
 });
 
 test('ics: long lines are folded and text is escaped', () => {

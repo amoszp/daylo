@@ -7,7 +7,7 @@ A shift calendar for rotating work schedules, installable on the phone as a web 
 - **Oficina:** the next office day, a packing list (search or add in one field, tick items off, untick all for the next day) and office details (a name and a value each, such as an access key or an alarm code; a value can stay hidden until the eye is tapped, and hides again when you leave the tab or the app).
 - **Ajustes:** the times of each shift type, paste the monthly roster, calendar subscription, light/dark/system appearance, account, credits, and deleting a month.
 
-Shift types: Temprano, Intermedio, Tarde, Formación, Libre and Festivo. Times are editable.
+Shift types: Temprano, Intermedio, Tarde, Formación, Libre, Festivo and Guardia. Times are editable.
 
 ## Pasting the roster
 
@@ -20,9 +20,10 @@ Support
 DAY OFF
 PUBLIC HOLIDAY
 Support 11:30-20:30 (19:00-04:00)
+ON CALL
 ```
 
-`Support` / `Onboarding` start a working day; the first time range after them is used and any other range (or one in brackets) is ignored. `DAY OFF` and `PUBLIC HOLIDAY` are one day each, and headings such as `1st Dec:` are skipped. A time range that matches a shift type gets that type; any other range is kept as its own shift. A roster shorter than the month can start on any day.
+`Support` / `Onboarding` start a working day; the first time range after them is used and any other range (or one in brackets) is ignored. `DAY OFF`, `PUBLIC HOLIDAY` and `ON CALL` are one day each, matched anywhere in the line (so a locale prefix such as `ES PUBLIC HOLIDAY` still counts), and headings such as `1st Dec:` are skipped. A time range that matches a shift type gets that type; any other range is kept as its own shift. A roster shorter than the month can start on any day.
 
 ## Calendar subscription
 

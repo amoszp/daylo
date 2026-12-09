@@ -8,7 +8,7 @@ export const DEFAULT_TIMES = {
   late: { s: '15:00', e: '00:00' },
   train: { s: '09:00', e: '18:00' },
 };
-export const NAMES = { early: 'Temprano', mid: 'Intermedio', late: 'Tarde', train: 'Formación', off: 'Libre', hol: 'Festivo', other: 'Otro turno' };
+export const NAMES = { early: 'Temprano', mid: 'Intermedio', late: 'Tarde', train: 'Formación', off: 'Libre', hol: 'Festivo', oncall: 'Guardia', other: 'Otro turno' };
 const VIA = { car: 'en coche', bus: 'en guagua' };
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,7 +60,7 @@ export function buildIcs(items, { now = new Date(), name = 'Turnos' } = {}) {
   const days = (items.dia || []).filter((d) => DATE_RE.test(d.id) && NAMES[d.t]).sort((a, b) => a.id.localeCompare(b.id));
   for (const d of days) {
     const ev = ['BEGIN:VEVENT', `UID:${d.id}@daylo`, `DTSTAMP:${stamp(now)}`];
-    if (d.t === 'off' || d.t === 'hol') {
+    if (d.t === 'off' || d.t === 'hol' || d.t === 'oncall') {
       ev.push(`DTSTART;VALUE=DATE:${compact(d.id)}`, `DTEND;VALUE=DATE:${compact(nextDay(d.id))}`, `SUMMARY:${esc(NAMES[d.t])}`, 'TRANSP:TRANSPARENT');
     } else {
       const t = timesFor(d, tipos);

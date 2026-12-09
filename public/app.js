@@ -71,9 +71,10 @@ const TYPES = {
   train: { name: 'Formación', icon: 'graduation-cap-fill', s: '09:00', e: '18:00' },
   off: { name: 'Libre', icon: 'couch-fill' },
   hol: { name: 'Festivo', icon: 'flag-banner-fill' },
+  oncall: { name: 'Guardia', icon: 'bell-fill' },
 };
 const DEFAULTS = Object.fromEntries(['early', 'mid', 'late', 'train'].map((k) => [k, { s: TYPES[k].s, e: TYPES[k].e }]));
-const ORDER = ['early', 'mid', 'late', 'train', 'off', 'hol'];
+const ORDER = ['early', 'mid', 'late', 'train', 'off', 'hol', 'oncall'];
 const WORK = (t) => t === 'early' || t === 'mid' || t === 'late' || t === 'train' || t === 'other';
 const VIA = { car: { name: 'Coche', icon: 'car' }, bus: { name: 'Guagua', icon: 'bus' } };
 const STARTER_PACK = ['Portátil y cargador', 'Ratón', 'Auriculares', 'Comida', 'Agua'];
@@ -220,7 +221,7 @@ function header() {
 
 /* ---------- week ---------- */
 function nextOff(from) {
-  for (let i = 1; i < 70; i++) { const it = days[key(addDays(from, i))]; if (!it) return null; if (it.t === 'off' || it.t === 'hol') return addDays(from, i); }
+  for (let i = 1; i < 70; i++) { const it = days[key(addDays(from, i))]; if (!it) return null; if (it.t === 'off' || it.t === 'hol' || it.t === 'oncall') return addDays(from, i); }
   return null;
 }
 function placeHTML(it) {
@@ -230,10 +231,10 @@ function placeHTML(it) {
 }
 function renderWeek() {
   const t = today();
-  let h = '<div class="days">', work = 0, off = 0, hol = 0, office = 0, any = false;
+  let h = '<div class="days">', work = 0, off = 0, hol = 0, oncall = 0, office = 0, any = false;
   for (let i = 0; i < 7; i++) {
     const d = addDays(ui.week, i), it = days[key(d)];
-    if (it) { any = true; if (it.t === 'off') off++; else if (it.t === 'hol') hol++; else work++; if (isOffice(it)) office++; }
+    if (it) { any = true; if (it.t === 'off') off++; else if (it.t === 'hol') hol++; else if (it.t === 'oncall') oncall++; else work++; if (isOffice(it)) office++; }
     const lbl = it ? label(it) : 'Sin turno';
     h += `<button class="day press${sameDay(d, t) ? ' is-today' : ''}${it && WORK(it.t) ? '' : ' muted'}" data-day="${key(d)}" aria-label="${DOWL[i]} ${d.getDate()}: ${lbl}${it && range(it) ? ` ${range(it)}` : ''}${isOffice(it) ? ', en la oficina' : ''}">
       <span class="dnum"><small>${DOW[i]}</small><b>${d.getDate()}</b></span>
@@ -245,7 +246,7 @@ function renderWeek() {
   }
   h += '</div>';
   if (any) {
-    h += `<div class="sum"><span><b>${work}</b> ${work === 1 ? 'turno' : 'turnos'}</span><span><b>${office}</b> en oficina</span><span><b>${off}</b> ${off === 1 ? 'libre' : 'libres'}</span>${hol ? `<span><b>${hol}</b> ${hol === 1 ? 'festivo' : 'festivos'}</span>` : ''}</div>`;
+    h += `<div class="sum"><span><b>${work}</b> ${work === 1 ? 'turno' : 'turnos'}</span><span><b>${office}</b> en oficina</span><span><b>${off}</b> ${off === 1 ? 'libre' : 'libres'}</span>${hol ? `<span><b>${hol}</b> ${hol === 1 ? 'festivo' : 'festivos'}</span>` : ''}${oncall ? `<span><b>${oncall}</b> ${oncall === 1 ? 'guardia' : 'guardias'}</span>` : ''}</div>`;
     if (sameDay(ui.week, monday(t))) { const nx = nextOff(t); if (nx) h += `<div class="sum-next">Próximo libre <b>${shortDate(nx)}</b></div>`; }
   } else h += emptyHTML(ui.week);
   $('#view').innerHTML = h;
@@ -270,7 +271,7 @@ function gridHTML(y, m, preview, src) {
 }
 const wkHTML = (extra = '') => `<div class="wk${extra}" aria-hidden="true">${DOW.map((x) => `<span>${x.slice(0, 1)}</span>`).join('')}</div>`;
 function counts(y, m) {
-  const c = { early: 0, mid: 0, late: 0, train: 0, off: 0, hol: 0, other: 0, office: 0, car: 0, bus: 0 };
+  const c = { early: 0, mid: 0, late: 0, train: 0, off: 0, hol: 0, oncall: 0, other: 0, office: 0, car: 0, bus: 0 };
   let n = 0;
   for (let d = 1; d <= daysIn(y, m); d++) {
     const it = days[key(new Date(y, m, d))];

@@ -17,6 +17,7 @@
   --train:#8CDA84; --on-train:#1A1717;
   --off:#E3E1DB;   --on-off:#453F3D;
   --hol:#FFD4CC;   --hol-line:#F6B8AA; --on-hol:#822900;
+  --oncall:#D8C7FF; --oncall-line:#C4A8FF; --on-oncall:#3D2B6B;
   --danger:#C7361B;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
   --r-s:8px; --r-m:12px; --r-l:20px;
@@ -31,6 +32,7 @@
   --late:#5C69FF;
   --off:#3A3433; --on-off:#D9D7D2;
   --hol:#4A2A22; --hol-line:#5C352B; --on-hol:#FFD4CC;
+  --oncall:#362A52; --oncall-line:#443366; --on-oncall:#D8C7FF;
   --danger:#FF7A5C;
   color-scheme: dark;
 }
@@ -125,6 +127,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .k-late { background: var(--late); color: var(--on-late); } .k-train { background: var(--train); color: var(--on-train); }
 .k-off { background: var(--off); color: var(--on-off); }
 .k-hol { background: repeating-linear-gradient(135deg, var(--hol) 0 5px, var(--hol-line) 5px 7px); color: var(--on-hol); }
+.k-oncall { background: repeating-linear-gradient(135deg, var(--oncall) 0 5px, var(--oncall-line) 5px 7px); color: var(--on-oncall); }
 
 /* Month: the whole day in the shift's colour; date on top, icon in the middle */
 .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--ink-3); text-align: center; margin: var(--s2) 0 6px; text-transform: uppercase; }
@@ -138,6 +141,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .cell.k-late { background: var(--late); color: var(--on-late); } .cell.k-train { background: var(--train); color: var(--on-train); }
 .cell.k-off { background: var(--off); color: var(--on-off); }
 .cell.k-hol { background: repeating-linear-gradient(135deg, var(--hol) 0 5px, var(--hol-line) 5px 7px); color: var(--on-hol); }
+.cell.k-oncall { background: repeating-linear-gradient(135deg, var(--oncall) 0 5px, var(--oncall-line) 5px 7px); color: var(--on-oncall); }
 .cell.is-today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 .cell.out { background: none; box-shadow: none; }
 .cell.out .n { color: var(--ink-3); opacity: .5; }
